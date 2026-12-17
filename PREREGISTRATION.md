@@ -99,7 +99,12 @@ Read-only. The collector never posts, comments or labels anything and never publ
 During learning I read six real PRs from pallets/flask and mastodon/mastodon, and a few others while testing label formats. None is in the data window. I did not look at any PR in the collection window. The repo draw read repo names and counts of Dependabot PRs created on 2026-12-08 to 10, and, for screening, repo-level history in the 90 days before 2026-12-08 (counts, how fast merged Dependabot PRs were merged, and who merged them). No per-PR outcome was stored. On 2026-12-17 I measured the character length of the title and body of 100 open Dependabot PRs to estimate cost; no outcome was read.
 
 ## Amendments
-(none)
+
+### Amendment 1 (2026-12-17): freeze record
+Administrative. The Freeze section below was written before the commit and says "not yet". The freeze happened on 2026-12-17 at 13:25:21 UTC, in commit 6274aa6d7e06b798f8780aef48f335473762875d, the first commit of this repo. No design element changed.
+
+### Amendment 2 (2026-12-17): reason field
+Made before any snapshot and before any outcome exists. The agent returns its probability first and then one sentence giving its main reason. The sentence is stored on the row, is never scored and is never read by the rule. A missing or empty reason does not make a prediction invalid. Section 6 and everything else are unchanged. The change follows the project's own spec, which asks for a confidence and a short reason.
 
 ## Freeze
 FROZEN: not yet. To freeze: commit the public version to the public repo, before any collector build code. The commit time on GitHub is the freeze time.
