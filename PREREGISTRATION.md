@@ -106,5 +106,21 @@ Administrative. The Freeze section below was written before the commit and says 
 ### Amendment 2 (2026-12-17): reason field
 Made before any snapshot and before any outcome exists. The agent returns its probability first and then one sentence giving its main reason. The sentence is stored on the row, is never scored and is never read by the rule. A missing or empty reason does not make a prediction invalid. Section 6 and everything else are unchanged. The change follows the project's own spec, which asks for a confidence and a short reason.
 
+### Amendment 3 (2026-12-23): CI definitions, hash input, polling and capture time
+Made before any snapshot and before any outcome exists. It defines terms section 4 and section 6 use but do not define. No design element changes.
+
+1. CI sources. "CI" means every check run (Checks API) and every commit status (Statuses API) on the PR's head commit at capture time.
+2. When CI counts as completed. "The first completed CI run" in section 4 means the first moment every check run and every commit status on the head commit has reached a final state. A PR is snapshotted at the first poll at which that is true, or at the first poll 6 or more hours after `created_at`, whichever comes first.
+3. Green CI, as the rule reads it:
+   - Green: CI completed and every check finished as success, skipped or neutral, and every status is success.
+   - Not green: any check finished as failure, timed_out, cancelled, action_required, stale or startup_failure, or any status is failure or error.
+   - A check name that ran more than once: only its latest finished result counts.
+   - Checks still running when the 6-hour snapshot is taken: not green. The count of PRs snapshotted with CI pending is reported.
+   - No CI at all (no check runs and no statuses at snapshot): not green, so the rule predicts no. These PRs are reported as their own "no CI" group in every readout. The rule never uses an outcome-based default here.
+   - Required and optional checks count the same, because a repo's required checks cannot be read without admin access. Stated as a limitation.
+4. Hash input. The per-PR selection hash in section 4 is SHA-256 of the lowercase string `owner/repo#number`, hex digest, ascending, matching the lowercase `owner/repo` used for the repo ranking in section 3a.
+5. Polling and capture time. The snapshot job runs every 60 minutes on GitHub Actions' schedule, which can run late. Every row records `ci_completed_at` (the latest completion time among the head commit's checks and statuses, or empty if CI was not complete), `captured_at` (when the snapshot was actually taken) and `first_seen_at`. Eligibility in section 4 (under 24 hours old, still open, no non-bot commit or force push) is checked at `captured_at`. What the agent sees is exactly section 4a, read at `captured_at`.
+6. Skip reasons. The reasons in section 4 are extended with one per exclusion and eligibility rule: `security`, `renovate`, `auto_merge_repo`, `excluded_owner`, `over_age` (24 hours or older when first seen), `edited_before_snapshot` and `not_version_update`. Skips remain data and are reported by reason.
+
 ## Freeze
 FROZEN: not yet. To freeze: commit the public version to the public repo, before any collector build code. The commit time on GitHub is the freeze time.
