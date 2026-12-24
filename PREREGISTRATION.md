@@ -131,5 +131,13 @@ Made before any snapshot and before any outcome exists.
 4. Grouped updates. A grouped PR lists several dependencies, each with its own `update-type`. The rule reads the largest bump among them (major over minor over patch). A PR whose commit message has no `updated-dependencies` block is skipped as `not_version_update`. A PR with the block but no `update-type` goes to the "no label" group in section 6.
 5. When selection and prediction happen. The caps in section 4 rank a whole day's PRs by hash, which cannot be done until the day is over, while snapshots must be taken within hours. So: the hourly job snapshots every eligible PR and stores the snapshot. A daily job, at 08:30 UTC, takes the PRs whose `created_at` falls on the previous UTC day, applies the hash order, the per-repo cap of 2, the global cap of 20 and the budget slice, and only then calls the agent and the rule on the stored snapshots. The agent and the rule see exactly the stored snapshot, never anything fetched later. Snapshotted PRs that are not selected are recorded as `over_cap` (or `over_budget`) and are never predicted. Reading GitHub to take a snapshot costs nothing, so snapshotting PRs that are later left out changes no budget.
 
+### Amendment 5 (2026-12-23): request settings, late snapshots, repo-level exclusions, attrition record
+Made before any snapshot and before any outcome exists. Settings fixed while building the collector, stated here so none is chosen after results.
+
+1. Request settings. `max_tokens` 8000, so adaptive thinking cannot cut off the two-line answer. Timeout 120 seconds. The SDK may retry up to 2 times on a transient error that returned no answer; a returned answer is never asked again. All are recorded on every row with the raw response and token counts.
+2. Late snapshots. A snapshot for a UTC day whose selection has already run (possible only after an outage) is never predicted. It is recorded with the skip reason `after_selection`.
+3. Repo-level security exclusion. Section 2 excludes repos where most Dependabot PRs carry the `security` label. Each PR's labels are recorded at snapshot and security-labeled PRs are skipped with reason `security`, so the share per repo is computed at readout from those records, and the excluded repos and their counts are published.
+4. Attrition record. A repo whose PR list returns 404, 410 or 451 is recorded once, with the date, in an attrition table, and the run does not fail. This is the record section 3a's frozen list rule asks for.
+
 ## Freeze
 FROZEN: not yet. To freeze: commit the public version to the public repo, before any collector build code. The commit time on GitHub is the freeze time.
