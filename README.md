@@ -6,7 +6,7 @@ It never posts, comments, labels or opens anything on those repositories, and it
 
 ## Status
 
-Pre-registered. The design, the repo selection rule, the comparison and what each result would mean are written in [PREREGISTRATION.md](PREREGISTRATION.md) before any outcome exists. The commit time on GitHub is the record of when it was frozen. There is no collector code yet and no results.
+Pre-registered. The design, the repo selection rule, the comparison and what each result would mean are written in [PREREGISTRATION.md](PREREGISTRATION.md) before any outcome exists. The commit time on GitHub is the record of when it was frozen. Collector code is in `collector/` and tested against fakes (`uv run pytest`). Registration entries are in `registry/`. The jobs run on a schedule from a separate private repository, which holds the collected data until it is released. No results yet.
 
 ## Licenses
 

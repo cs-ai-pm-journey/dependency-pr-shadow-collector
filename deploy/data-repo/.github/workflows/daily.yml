@@ -1,0 +1,67 @@
+name: Predict and outcomes (daily)
+
+on:
+  schedule:
+    - cron: "35 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collector
+  cancel-in-progress: false
+
+env:
+  CODE_REF: CODE_REF_HERE
+
+jobs:
+  daily:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: data
+      - uses: actions/checkout@v5
+        with:
+          repository: cs-ai-pm-journey/dependency-pr-shadow-collector
+          ref: ${{ env.CODE_REF }}
+          path: code
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: code/uv.lock
+      - name: Install
+        working-directory: code
+        run: uv sync --frozen --no-dev
+      - name: Predict (key check first)
+        id: predict
+        continue-on-error: true
+        working-directory: code
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: uv run --no-sync python -m collector.jobs.predict --data ../data
+      - name: Outcomes (only past day 14)
+        id: outcomes
+        continue-on-error: true
+        working-directory: code
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: uv run --no-sync python -m collector.jobs.outcomes --data ../data
+      - name: Save data
+        if: always()
+        working-directory: data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Daily run $(date -u +%Y-%m-%d)"
+          git pull -q --rebase
+          git push -q
+      - name: Fail the run if a job failed
+        if: steps.predict.outcome != 'success' || steps.outcomes.outcome != 'success'
+        run: |
+          echo "predict: ${{ steps.predict.outcome }}, outcomes: ${{ steps.outcomes.outcome }}"
+          exit 1

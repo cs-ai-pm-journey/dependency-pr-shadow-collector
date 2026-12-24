@@ -1,0 +1,53 @@
+name: Snapshot (hourly)
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collector
+  cancel-in-progress: false
+
+env:
+  CODE_REF: CODE_REF_HERE
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: data
+      - uses: actions/checkout@v5
+        with:
+          repository: cs-ai-pm-journey/dependency-pr-shadow-collector
+          ref: ${{ env.CODE_REF }}
+          path: code
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: code/uv.lock
+      - name: Take snapshots
+        id: job
+        working-directory: code
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          uv sync --frozen --no-dev
+          uv run --no-sync python -m collector.jobs.snapshot --data ../data
+      - name: Save data
+        if: always()
+        working-directory: data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Snapshot run $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull -q --rebase
+          git push -q
